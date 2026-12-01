@@ -43,7 +43,7 @@ python -m toolkit.make_sample --rows 500 --seed 7
 python -m toolkit.profile data/volunteer_roster_sample.csv
 
 # Run a .sql file with DuckDB and print the result
-python -m toolkit.run_sql drill.sql
+python -m toolkit.run_sql sql/drills/day1_dedupe.sql
 ```
 
 ## Layout
