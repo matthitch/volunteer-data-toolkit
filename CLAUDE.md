@@ -24,21 +24,23 @@ python -m venv .venv
 # Activate it (each new terminal)
 .\.venv\Scripts\Activate.ps1
 
-# Install dependencies
-pip install -r requirements.txt
-
-# Code lives in src/, so point Python at it (each new terminal)
-$env:PYTHONPATH = "src"
+# Install the package in editable mode, plus dev tools (first time only)
+# Dependencies live in pyproject.toml. Code edits apply without reinstalling.
+pip install -e ".[dev]"
 
 # Run all tests
 pytest
 
 # Run one test file, or one test
-pytest tests/test_example.py
-pytest tests/test_example.py::test_name
+pytest tests/test_profile.py
+pytest tests/test_profile.py::test_null_rates_returns_share_per_column
 
-# Run a script as a module
-python -m toolkit.example
+# Generate the fake messy roster (writes data/volunteer_roster_sample.csv)
+python -m toolkit.make_sample
+python -m toolkit.make_sample --rows 500 --seed 7
+
+# Profile any CSV for data quality problems
+python -m toolkit.profile data/volunteer_roster_sample.csv
 ```
 
 ## Layout
