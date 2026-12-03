@@ -3,7 +3,9 @@
 Prints:
 - Row count.
 - Null rate per column (blank and whitespace-only cells count as null).
-- Likely duplicate people, matched on name or email after cleanup.
+- Likely duplicate people, in pairs with reasons (see toolkit.dedupe).
+  Confirmed on same email, or same name plus phone. Name-only matches
+  are listed separately for review.
 - Invalid emails.
 
 Name and email columns are found by their headers, so this works on
@@ -18,48 +20,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from toolkit.cleaning import (
-    EMAIL_PATTERN,
-    _normalize,
-    find_email_column,
-    full_name_key,
-    load_csv,
-)
+from toolkit.cleaning import EMAIL_PATTERN, find_email_column, load_csv
+from toolkit.dedupe import print_duplicates
 
 
 def null_rates(df: pd.DataFrame) -> pd.Series:
     """Return the share of null cells in each column, from 0.0 to 1.0."""
     return df.isna().mean()
-
-
-def _rows_sharing_key(df: pd.DataFrame, key: pd.Series, label: str) -> pd.DataFrame:
-    """Return rows whose non-null key appears more than once."""
-    repeated = key.notna() & key.duplicated(keep=False)
-    matches = df[repeated].copy()
-    matches.insert(0, "match_key", key[repeated])
-    matches.insert(0, "matched_on", label)
-    return matches
-
-
-def find_duplicate_people(df: pd.DataFrame) -> pd.DataFrame:
-    """Return rows that likely belong to the same person.
-
-    A row is flagged if its cleaned full name or cleaned email matches
-    another row. Each match type is listed separately, so one row can
-    appear twice (once for name, once for email). Same name with a
-    different email may be two different people, so review by hand.
-    """
-    groups = []
-    name_key = full_name_key(df)
-    if name_key is not None:
-        groups.append(_rows_sharing_key(df, name_key, "name"))
-    email_column = find_email_column(df)
-    if email_column:
-        groups.append(_rows_sharing_key(df, _normalize(df[email_column]), "email"))
-    if not groups:
-        return pd.DataFrame(columns=["matched_on", "match_key", *df.columns])
-    result = pd.concat(groups)
-    return result.sort_values(["matched_on", "match_key"], kind="stable")
 
 
 def find_invalid_emails(df: pd.DataFrame) -> pd.DataFrame:
@@ -84,15 +51,7 @@ def print_report(df: pd.DataFrame, path: str | Path) -> None:
     print(null_rates(df).map("{:.1%}".format).to_string())
 
     print("\nLikely duplicate people:")
-    if full_name_key(df) is None and find_email_column(df) is None:
-        print("  Skipped: no name or email columns found.")
-    else:
-        duplicates = find_duplicate_people(df)
-        if duplicates.empty:
-            print("  None found.")
-        else:
-            print(f"  {len(duplicates)} rows flagged")
-            print(duplicates.to_string(index=False))
+    print_duplicates(df)
 
     print("\nInvalid emails:")
     if find_email_column(df) is None:
