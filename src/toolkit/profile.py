@@ -14,60 +14,22 @@ Usage:
 """
 
 import argparse
-import re
 from pathlib import Path
 
 import pandas as pd
 
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
-FIRST_NAME_HEADERS = {"first_name", "firstname", "first", "given_name"}
-LAST_NAME_HEADERS = {"last_name", "lastname", "last", "surname", "family_name"}
-FULL_NAME_HEADERS = {"name", "full_name", "fullname"}
-
-
-def load_csv(path: str | Path) -> pd.DataFrame:
-    """Read a CSV as text and treat blank or whitespace-only cells as null."""
-    df = pd.read_csv(path, dtype=str)
-    return df.replace(r"^\s*$", pd.NA, regex=True)
+from toolkit.cleaning import (
+    EMAIL_PATTERN,
+    _normalize,
+    find_email_column,
+    full_name_key,
+    load_csv,
+)
 
 
 def null_rates(df: pd.DataFrame) -> pd.Series:
     """Return the share of null cells in each column, from 0.0 to 1.0."""
     return df.isna().mean()
-
-
-def _find_column(df: pd.DataFrame, headers: set[str]) -> str | None:
-    """Return the first column whose cleaned header is in `headers`."""
-    for column in df.columns:
-        if column.strip().lower().replace(" ", "_") in headers:
-            return column
-    return None
-
-
-def find_email_column(df: pd.DataFrame) -> str | None:
-    """Return the first column with 'email' in its header, if any."""
-    for column in df.columns:
-        if "email" in column.lower():
-            return column
-    return None
-
-
-def _normalize(values: pd.Series) -> pd.Series:
-    """Lowercase, trim, and collapse inner spaces so near-matches line up."""
-    return values.str.lower().str.strip().str.replace(r"\s+", " ", regex=True)
-
-
-def full_name_key(df: pd.DataFrame) -> pd.Series | None:
-    """Build a cleaned full-name key per row, or None if no name columns."""
-    first = _find_column(df, FIRST_NAME_HEADERS)
-    last = _find_column(df, LAST_NAME_HEADERS)
-    if first and last:
-        return _normalize(df[first] + " " + df[last])
-    full = _find_column(df, FULL_NAME_HEADERS)
-    if full:
-        return _normalize(df[full])
-    return None
 
 
 def _rows_sharing_key(df: pd.DataFrame, key: pd.Series, label: str) -> pd.DataFrame:
