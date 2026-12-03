@@ -42,6 +42,9 @@ python -m toolkit.make_sample --rows 500 --seed 7
 # Profile any CSV for data quality problems
 python -m toolkit.profile data/volunteer_roster_sample.csv
 
+# Find duplicate people in pairs, with the reason each pair matched
+python -m toolkit.dedupe data/volunteer_roster_sample.csv
+
 # Run a .sql file with DuckDB and print the result
 python -m toolkit.run_sql sql/drills/day1_dedupe.sql
 ```
