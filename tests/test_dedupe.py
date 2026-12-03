@@ -138,6 +138,33 @@ def test_name_only_pair_inside_a_confirmed_group_is_not_listed() -> None:
     assert find_possible_pairs(df).empty
 
 
+def test_possible_pairs_show_one_line_per_pair_of_people() -> None:
+    # Three different Noah Patels: two confirmed groups and one lone row.
+    df = pd.DataFrame({
+        "name": ["Noah Patel"] * 5,
+        "email": ["n1@example.org", "n1@example.org", "n2@example.org",
+                  "n2@example.org", "n3@example.org"],
+        "phone": ["555-0001", "555-0001", "555-0002", "555-0002", "555-0003"],
+    })
+
+    possible = find_possible_pairs(df)
+
+    # 10 row pairs share the name, minus 2 inside groups: 8 would show.
+    assert pairs_of(possible) == [(0, 2), (0, 4), (2, 4)]
+    assert possible["group_a"].tolist() == [1, 1, 2]
+    assert possible["group_b"].isna().tolist() == [False, True, True]
+
+
+def test_possible_pairs_merge_people_whose_rows_interleave() -> None:
+    # Group 1 is rows 0 and 3, group 2 is rows 1 and 2.
+    df = pd.DataFrame({
+        "name": ["Ana Lopez"] * 4,
+        "email": ["a1@example.org", "a2@example.org", "a2@example.org", "a1@example.org"],
+    })
+
+    assert pairs_of(find_possible_pairs(df)) == [(0, 1)]
+
+
 # --- IDs and row numbers ---
 
 
@@ -205,7 +232,7 @@ def test_without_name_or_email_gives_empty_frames_with_columns() -> None:
 
     assert confirmed.empty and possible.empty
     assert confirmed.columns.tolist() == ["group", "row_a", "row_b", "reason"]
-    assert possible.columns.tolist() == ["row_a", "row_b", "reason"]
+    assert possible.columns.tolist() == ["row_a", "row_b", "group_a", "group_b", "reason"]
 
 
 # --- main (command line) ---

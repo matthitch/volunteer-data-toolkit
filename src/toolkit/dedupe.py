@@ -156,20 +156,34 @@ def find_duplicate_pairs(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def find_possible_pairs(df: pd.DataFrame) -> pd.DataFrame:
-    """Return pairs that share only a name. A person should review these.
+    """Return people who share only a name. A person should review these.
 
-    Pairs already linked in one confirmed group are left out.
+    A confirmed group counts as one person, and so does a row that is in
+    no group. There is one line per pair of people, not per pair of
+    rows, shown by each side's lowest row. `group_a` and `group_b` link
+    to the confirmed table, and are blank for rows in no group. Rows
+    already in the same group are left out.
     """
     names = full_name_key(df)
-    confirmed = _confirmed_reasons(df)
-    groups = _assign_groups(sorted(confirmed))
-    pairs = []
+    groups = _assign_groups(sorted(_confirmed_reasons(df)))
+
+    def person(row: Hashable) -> tuple[str, Hashable]:
+        return ("group", groups[row]) if row in groups else ("row", row)
+
+    pairs: list[Pair] = []
+    seen: set[frozenset] = set()
     if names is not None:
         for a, b in sorted(_pairs_sharing_key(names)):
-            same_group = a in groups and groups.get(a) == groups.get(b)
-            if (a, b) not in confirmed and not same_group:
+            people = frozenset([person(a), person(b)])
+            if len(people) == 2 and people not in seen:
+                seen.add(people)
                 pairs.append((a, b))
-    return _pair_frame(df, pairs, [REASON_NAME_ONLY] * len(pairs))
+
+    frame = _pair_frame(df, pairs, [REASON_NAME_ONLY] * len(pairs))
+    at = frame.columns.get_loc("reason")
+    frame.insert(at, "group_b", pd.array([groups.get(b) for _, b in pairs], dtype="Int64"))
+    frame.insert(at, "group_a", pd.array([groups.get(a) for a, _ in pairs], dtype="Int64"))
+    return frame
 
 
 def _count(n: int, word: str) -> str:
