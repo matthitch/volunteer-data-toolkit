@@ -11,6 +11,7 @@ requires-python = ">=3.10"
 dependencies = [
     "pandas",
     "duckdb",
+    "mcp>=2.3,<3",
 ]
 
 [project.optional-dependencies]
