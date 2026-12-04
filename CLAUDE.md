@@ -47,7 +47,20 @@ python -m toolkit.dedupe data/volunteer_roster_sample.csv
 
 # Run a .sql file with DuckDB and print the result
 python -m toolkit.run_sql sql/drills/day1_dedupe.sql
+
+# Run the MCP server (stdio). Claude Code starts this itself once registered.
+python -m toolkit.mcp_server
 ```
+
+## MCP server
+
+`src/toolkit/mcp_server.py` exposes two tools: `profile_csv(path)` and `find_duplicates(path)`. It uses the official MCP SDK, v2 API (`from mcp.server import MCPServer`).
+
+- Privacy: results hold only counts, rates, column names, row numbers and IDs. Never names, emails, phones or full rows.
+- Size: lists of rows, IDs and pairs stop at 50 entries, with `total` and `truncated`.
+- Access: only CSVs inside this project folder. Set `VOLUNTEER_TOOLKIT_DATA_DIR` to allow one more folder. Relative paths start at the project folder.
+- Never `print()` in the server. Stdout is the MCP transport.
+- It is registered with Claude Code at local scope as `volunteer-toolkit`.
 
 ## Layout
 
